@@ -1,0 +1,871 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>角色与知识库管理</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #111111;
+            --secondary-color: #6b6f76;
+            --panel-bg: rgba(255, 255, 255, 0.94);
+            --border-color: rgba(17, 17, 17, 0.08);
+            --hover-color: #f0f0ee;
+            --danger-color: #c0392b;
+            --success-color: #1f8b4c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background:
+                radial-gradient(circle at top, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.82)),
+                linear-gradient(180deg, #f7f7f5 0%, #ffffff 28%, #ffffff 100%);
+            color: var(--primary-color);
+        }
+
+        .page-shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 1rem 1.1rem 1.4rem;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem 0.2rem;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #111111;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .brand-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--primary-color);
+            text-decoration: none;
+            border-radius: 999px;
+            padding: 0.55rem 0.9rem;
+            font-size: 0.84rem;
+        }
+
+        .page-intro {
+            margin-bottom: 1rem;
+            padding: 1.2rem 1.25rem;
+            border-radius: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 12px 34px rgba(17, 17, 17, 0.05);
+        }
+
+        .page-intro h1 {
+            font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+            margin-bottom: 0.55rem;
+        }
+
+        .page-intro p {
+            color: var(--secondary-color);
+            line-height: 1.7;
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+            gap: 1rem;
+        }
+
+        .panel {
+            border-radius: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 12px 34px rgba(17, 17, 17, 0.05);
+            padding: 1rem;
+        }
+
+        .panel h2 {
+            font-size: 1rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .panel-text {
+            color: var(--secondary-color);
+            font-size: 0.88rem;
+            line-height: 1.7;
+        }
+
+        .role-create-row,
+        .toolbar-row {
+            display: flex;
+            gap: 0.55rem;
+            align-items: center;
+        }
+
+        .role-create-row {
+            margin: 0.85rem 0 0.65rem;
+        }
+
+        .toolbar-row {
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"],
+        select,
+        textarea {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.62rem 0.75rem;
+            font-size: 0.9rem;
+            outline: none;
+            background: #ffffff;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.55;
+            font-family: inherit;
+        }
+
+        .field-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.8rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        .field-label span,
+        .char-count {
+            color: var(--secondary-color);
+            font-size: 0.78rem;
+            font-weight: 400;
+        }
+
+        .prompt-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .prompt-toolbar > div {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .edit-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(120px, 180px);
+            gap: 0.65rem;
+        }
+
+        .role-settings {
+            margin-top: 0.85rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .role-settings h3 {
+            font-size: 0.94rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .action-btn,
+        .file-picker-label {
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--primary-color);
+            border-radius: 12px;
+            padding: 0.62rem 0.82rem;
+            font-size: 0.88rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .action-btn.primary {
+            background: #111111;
+            color: #ffffff;
+            border-color: #111111;
+        }
+
+        .action-btn.danger {
+            background: #ffffff;
+            color: var(--danger-color);
+            border-color: rgba(192, 57, 43, 0.18);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .upload-file-input {
+            display: none;
+        }
+
+        .status-text {
+            min-height: 1.4rem;
+            margin-top: 0.45rem;
+            color: var(--secondary-color);
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+
+        .status-text.success {
+            color: var(--success-color);
+        }
+
+        .status-text.error {
+            color: var(--danger-color);
+        }
+
+        .role-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            max-height: 520px;
+            overflow-y: auto;
+            padding-right: 0.2rem;
+        }
+
+        .role-card {
+            border: 1px solid transparent;
+            border-radius: 16px;
+            background: rgba(17, 17, 17, 0.03);
+            padding: 0.8rem 0.82rem;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .role-card:hover {
+            background: var(--hover-color);
+        }
+
+        .role-card.active {
+            background: #ffffff;
+            border-color: var(--border-color);
+            box-shadow: 0 8px 20px rgba(17, 17, 17, 0.05);
+        }
+
+        .role-card-title {
+            font-weight: 700;
+        }
+
+        .role-card-meta {
+            margin-top: 0.35rem;
+            color: var(--secondary-color);
+            font-size: 0.8rem;
+        }
+
+        .document-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            margin-top: 0.9rem;
+            max-height: 520px;
+            overflow-y: auto;
+        }
+
+        .document-item,
+        .empty-state {
+            padding: 0.78rem 0.82rem;
+            border-radius: 14px;
+            background: rgba(17, 17, 17, 0.03);
+        }
+
+        .document-item-name {
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .document-item-meta {
+            margin-top: 0.32rem;
+            color: var(--secondary-color);
+            font-size: 0.82rem;
+        }
+
+        .hint-list {
+            margin-top: 0.8rem;
+            color: var(--secondary-color);
+            font-size: 0.82rem;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 900px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .edit-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-shell">
+        <div class="page-header">
+            <div class="brand-group">
+                <div class="brand-mark">R</div>
+                <div class="brand-title">RAG 智能问答系统</div>
+            </div>
+            <a class="back-link" href="/">
+                <i class="fas fa-arrow-left"></i>
+                返回聊天页
+            </a>
+        </div>
+
+        <div class="page-intro">
+            <h1>角色与知识库管理</h1>
+            <p>在这里创建角色、上传知识库文件，并查看当前角色已接入检索链路的文件。主聊天页只保留角色选择和问答功能。</p>
+        </div>
+
+        <div class="layout-grid">
+            <div class="panel">
+                <h2>角色列表</h2>
+                <div class="panel-text">每个角色对应一个独立知识库目录。创建完成后，即可在聊天页的“角色知识库”下拉框中选择。</div>
+                <div class="role-create-row">
+                    <input id="roleNameInput" type="text" placeholder="输入新角色名称">
+                    <button class="action-btn primary" id="createRoleBtn" type="button">创建角色</button>
+                </div>
+                <div class="field-stack">
+                    <label class="field-label" for="roleSystemPromptInput">
+                        个性化系统提示词
+                        <span>可选，最大 4000 字符</span>
+                    </label>
+                    <textarea
+                        id="roleSystemPromptInput"
+                        maxlength="4000"
+                        placeholder="请定义 AI 的身份、职责、回答风格、知识库使用规则和不能做什么"
+                    ></textarea>
+                    <div class="prompt-toolbar">
+                        <button class="action-btn" id="generateDefaultPromptBtn" type="button">生成默认模板</button>
+                        <span class="char-count" id="createPromptCount">0 / 4000</span>
+                    </div>
+                </div>
+                <div class="status-text" id="createStatus"></div>
+                <div class="role-list" id="roleList">
+                    <div class="empty-state">还没有角色，请先创建一个角色。</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 id="managerTitle">知识库文件</h2>
+                <div class="panel-text">支持上传 `txt`、`md`、`pdf`、`docx`、`pptx`、`png`、`jpg`、`jpeg`。上传后会自动进入现有知识库解析与检索链路。</div>
+                <div class="toolbar-row">
+                    <select id="uploadRoleSelect">
+                        <option value="">选择角色</option>
+                    </select>
+                    <label class="file-picker-label" for="knowledgeFilesInput">选择文件</label>
+                    <input class="upload-file-input" id="knowledgeFilesInput" type="file" multiple accept=".txt,.md,.pdf,.docx,.pptx,.png,.jpg,.jpeg">
+                    <button class="action-btn primary" id="uploadKnowledgeBtn" type="button">上传文件</button>
+                    <button class="action-btn danger" id="deleteRoleBtn" type="button">删除当前角色</button>
+                </div>
+                <div class="role-settings" id="roleSettings" hidden>
+                    <h3>角色设置</h3>
+                    <div class="edit-grid">
+                        <div class="field-stack">
+                            <label class="field-label" for="editDisplayNameInput">展示名称</label>
+                            <input id="editDisplayNameInput" type="text" placeholder="角色展示名称">
+                        </div>
+                        <div class="field-stack">
+                            <label class="field-label" for="editVoiceIdInput">语音 voice_id</label>
+                            <input id="editVoiceIdInput" type="text" placeholder="Ethan">
+                        </div>
+                    </div>
+                    <div class="field-stack">
+                        <label class="field-label" for="editSystemPromptInput">
+                            个性化系统提示词
+                            <span>留空保存会恢复默认模板</span>
+                        </label>
+                        <textarea
+                            id="editSystemPromptInput"
+                            maxlength="4000"
+                            placeholder="请定义 AI 的身份、职责、回答风格、知识库使用规则和不能做什么"
+                        ></textarea>
+                        <div class="prompt-toolbar">
+                            <div>
+                                <button class="action-btn" id="editDefaultPromptBtn" type="button">生成默认模板</button>
+                                <button class="action-btn primary" id="saveRoleSettingsBtn" type="button">保存设置</button>
+                            </div>
+                            <span class="char-count" id="editPromptCount">0 / 4000</span>
+                        </div>
+                    </div>
+                    <div class="status-text" id="editStatus"></div>
+                </div>
+                <div class="status-text" id="uploadStatus">请选择角色后上传知识库文件。</div>
+                <div class="document-list" id="documentList">
+                    <div class="empty-state">请选择角色后查看已上传文件。</div>
+                </div>
+                <div class="hint-list">
+                    角色创建完成后，会自动生成对应知识库目录。<br>
+                    上传完成后，聊天页中的对应角色会立即可用。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '';
+        const MAX_SYSTEM_PROMPT_LENGTH = 4000;
+        let roleItems = [];
+        let currentRoleKey = '';
+
+        const roleNameInput = document.getElementById('roleNameInput');
+        const roleSystemPromptInput = document.getElementById('roleSystemPromptInput');
+        const generateDefaultPromptBtn = document.getElementById('generateDefaultPromptBtn');
+        const createPromptCount = document.getElementById('createPromptCount');
+        const createRoleBtn = document.getElementById('createRoleBtn');
+        const createStatus = document.getElementById('createStatus');
+        const roleList = document.getElementById('roleList');
+        const uploadRoleSelect = document.getElementById('uploadRoleSelect');
+        const knowledgeFilesInput = document.getElementById('knowledgeFilesInput');
+        const uploadKnowledgeBtn = document.getElementById('uploadKnowledgeBtn');
+        const deleteRoleBtn = document.getElementById('deleteRoleBtn');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const documentList = document.getElementById('documentList');
+        const managerTitle = document.getElementById('managerTitle');
+        const roleSettings = document.getElementById('roleSettings');
+        const editDisplayNameInput = document.getElementById('editDisplayNameInput');
+        const editVoiceIdInput = document.getElementById('editVoiceIdInput');
+        const editSystemPromptInput = document.getElementById('editSystemPromptInput');
+        const editDefaultPromptBtn = document.getElementById('editDefaultPromptBtn');
+        const saveRoleSettingsBtn = document.getElementById('saveRoleSettingsBtn');
+        const editPromptCount = document.getElementById('editPromptCount');
+        const editStatus = document.getElementById('editStatus');
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            bindEvents();
+            await loadRoles();
+        });
+
+        function bindEvents() {
+            createRoleBtn.addEventListener('click', createRole);
+            generateDefaultPromptBtn.addEventListener('click', generateDefaultCreatePrompt);
+            roleSystemPromptInput.addEventListener('input', () => updatePromptCount(roleSystemPromptInput, createPromptCount));
+            uploadRoleSelect.addEventListener('change', () => {
+                selectRole(uploadRoleSelect.value);
+            });
+            uploadKnowledgeBtn.addEventListener('click', uploadKnowledgeFiles);
+            deleteRoleBtn.addEventListener('click', deleteCurrentRole);
+            knowledgeFilesInput.addEventListener('change', updateSelectedFilesHint);
+            editDefaultPromptBtn.addEventListener('click', generateDefaultEditPrompt);
+            saveRoleSettingsBtn.addEventListener('click', saveRoleSettings);
+            editSystemPromptInput.addEventListener('input', () => updatePromptCount(editSystemPromptInput, editPromptCount));
+        }
+
+        async function requestJson(url, options = {}) {
+            const response = await fetch(url, options);
+            let payload = null;
+
+            try {
+                payload = await response.json();
+            } catch (error) {
+                payload = null;
+            }
+
+            if (!response.ok) {
+                const detail = typeof payload?.detail === 'string'
+                    ? payload.detail
+                    : payload?.detail?.message || '请求失败';
+                throw new Error(detail);
+            }
+
+            return payload;
+        }
+
+        async function loadRoles(preferredRoleKey = currentRoleKey) {
+            const data = await requestJson(`${API_BASE_URL}/api/roles`);
+            roleItems = Array.isArray(data.roles) ? data.roles : [];
+
+            if (!roleItems.length) {
+                currentRoleKey = '';
+                renderRoleList();
+                renderRoleSelect();
+                renderRoleSettings();
+                renderDocumentList();
+                deleteRoleBtn.disabled = true;
+                return;
+            }
+
+            const nextRoleKey = roleItems.some((role) => role.key === preferredRoleKey)
+                ? preferredRoleKey
+                : roleItems[0].key;
+
+            currentRoleKey = nextRoleKey;
+            renderRoleList();
+            renderRoleSelect();
+            renderRoleSettings();
+            renderDocumentList();
+            deleteRoleBtn.disabled = !currentRoleKey;
+        }
+
+        function renderRoleList() {
+            if (!roleItems.length) {
+                roleList.innerHTML = '<div class="empty-state">还没有角色，请先创建一个角色。</div>';
+                deleteRoleBtn.disabled = true;
+                return;
+            }
+
+            roleList.innerHTML = roleItems.map((role) => `
+                <div class="role-card ${role.key === currentRoleKey ? 'active' : ''}" data-role-key="${escapeHtml(role.key)}">
+                    <div class="role-card-title">${escapeHtml(role.display_name)}</div>
+                    <div class="role-card-meta">文件数：${role.file_count || 0} · 目录：${escapeHtml(role.knowledge_base_dir || '')}</div>
+                </div>
+            `).join('');
+
+            roleList.querySelectorAll('.role-card').forEach((node) => {
+                node.addEventListener('click', () => {
+                    selectRole(node.dataset.roleKey);
+                });
+            });
+            deleteRoleBtn.disabled = !currentRoleKey;
+        }
+
+        function renderRoleSelect() {
+            uploadRoleSelect.innerHTML = '<option value="">选择角色</option>';
+
+            roleItems.forEach((role) => {
+                const option = document.createElement('option');
+                option.value = role.key;
+                option.textContent = role.display_name;
+                uploadRoleSelect.appendChild(option);
+            });
+
+            uploadRoleSelect.value = currentRoleKey || '';
+        }
+
+        function selectRole(roleKey) {
+            currentRoleKey = roleKey || '';
+            renderRoleList();
+            renderRoleSelect();
+            renderRoleSettings();
+            renderDocumentList();
+            updateSelectedFilesHint();
+            deleteRoleBtn.disabled = !currentRoleKey;
+        }
+
+        function renderDocumentList() {
+            if (!currentRoleKey) {
+                managerTitle.textContent = '知识库文件';
+                documentList.innerHTML = '<div class="empty-state">请选择角色后查看已上传文件。</div>';
+                return;
+            }
+
+            const role = roleItems.find((item) => item.key === currentRoleKey);
+            managerTitle.textContent = role ? `${role.display_name} 的知识库文件` : '知识库文件';
+
+            if (!role || !Array.isArray(role.files) || !role.files.length) {
+                documentList.innerHTML = '<div class="empty-state">当前角色还没有知识库文件。</div>';
+                return;
+            }
+
+            documentList.innerHTML = role.files.map((file) => `
+                <div class="document-item">
+                    <div class="document-item-name">${escapeHtml(file.name)}</div>
+                    <div class="document-item-meta">${formatFileSize(file.size)} · ${escapeHtml(formatTime(file.updated_at))}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderRoleSettings() {
+            const role = roleItems.find((item) => item.key === currentRoleKey);
+            if (!role) {
+                roleSettings.hidden = true;
+                editDisplayNameInput.value = '';
+                editVoiceIdInput.value = '';
+                editSystemPromptInput.value = '';
+                editStatus.textContent = '';
+                updatePromptCount(editSystemPromptInput, editPromptCount);
+                return;
+            }
+
+            roleSettings.hidden = false;
+            editDisplayNameInput.value = role.display_name || '';
+            editVoiceIdInput.value = role.voice_id || '';
+            editSystemPromptInput.value = role.system_prompt || '';
+            editStatus.className = 'status-text';
+            editStatus.textContent = '';
+            updatePromptCount(editSystemPromptInput, editPromptCount);
+        }
+
+        async function createRole() {
+            const name = roleNameInput.value.trim();
+            if (!name) {
+                createStatus.className = 'status-text error';
+                createStatus.textContent = '请输入角色名称';
+                return;
+            }
+            const systemPrompt = roleSystemPromptInput.value.trim();
+            if (systemPrompt.length > MAX_SYSTEM_PROMPT_LENGTH) {
+                createStatus.className = 'status-text error';
+                createStatus.textContent = `系统提示词不能超过 ${MAX_SYSTEM_PROMPT_LENGTH} 字符`;
+                return;
+            }
+
+            try {
+                const data = await requestJson(`${API_BASE_URL}/api/roles`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, system_prompt: systemPrompt })
+                });
+                roleNameInput.value = '';
+                roleSystemPromptInput.value = '';
+                updatePromptCount(roleSystemPromptInput, createPromptCount);
+                createStatus.className = 'status-text success';
+                createStatus.textContent = `角色“${data.role.display_name}”已创建`;
+                await loadRoles(data.role.key);
+            } catch (error) {
+                createStatus.className = 'status-text error';
+                createStatus.textContent = error.message;
+            }
+        }
+
+        async function generateDefaultCreatePrompt() {
+            const name = roleNameInput.value.trim() || '该角色';
+            try {
+                const data = await requestJson(`${API_BASE_URL}/api/roles/default-system-prompt?name=${encodeURIComponent(name)}`);
+                roleSystemPromptInput.value = data.system_prompt || '';
+                updatePromptCount(roleSystemPromptInput, createPromptCount);
+                createStatus.className = 'status-text';
+                createStatus.textContent = '已生成默认系统提示词模板';
+            } catch (error) {
+                createStatus.className = 'status-text error';
+                createStatus.textContent = error.message;
+            }
+        }
+
+        async function generateDefaultEditPrompt() {
+            const role = roleItems.find((item) => item.key === currentRoleKey);
+            const name = editDisplayNameInput.value.trim() || role?.display_name || '该角色';
+            try {
+                const data = await requestJson(`${API_BASE_URL}/api/roles/default-system-prompt?name=${encodeURIComponent(name)}`);
+                editSystemPromptInput.value = data.system_prompt || '';
+                updatePromptCount(editSystemPromptInput, editPromptCount);
+                editStatus.className = 'status-text';
+                editStatus.textContent = '已生成默认系统提示词模板';
+            } catch (error) {
+                editStatus.className = 'status-text error';
+                editStatus.textContent = error.message;
+            }
+        }
+
+        async function saveRoleSettings() {
+            if (!currentRoleKey) {
+                editStatus.className = 'status-text error';
+                editStatus.textContent = '请先选择角色';
+                return;
+            }
+
+            const displayName = editDisplayNameInput.value.trim();
+            const voiceId = editVoiceIdInput.value.trim();
+            const systemPrompt = editSystemPromptInput.value.trim();
+            if (!displayName) {
+                editStatus.className = 'status-text error';
+                editStatus.textContent = '展示名称不能为空';
+                return;
+            }
+            if (systemPrompt.length > MAX_SYSTEM_PROMPT_LENGTH) {
+                editStatus.className = 'status-text error';
+                editStatus.textContent = `系统提示词不能超过 ${MAX_SYSTEM_PROMPT_LENGTH} 字符`;
+                return;
+            }
+
+            try {
+                saveRoleSettingsBtn.disabled = true;
+                editStatus.className = 'status-text';
+                editStatus.textContent = '正在保存角色设置...';
+                const data = await requestJson(`${API_BASE_URL}/api/roles/${encodeURIComponent(currentRoleKey)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        display_name: displayName,
+                        voice_id: voiceId || null,
+                        system_prompt: systemPrompt
+                    })
+                });
+                editStatus.className = 'status-text success';
+                editStatus.textContent = '角色设置已保存';
+                await loadRoles(data.role.key);
+            } catch (error) {
+                editStatus.className = 'status-text error';
+                editStatus.textContent = error.message;
+            } finally {
+                saveRoleSettingsBtn.disabled = false;
+            }
+        }
+
+        function updatePromptCount(input, counter) {
+            counter.textContent = `${input.value.length} / ${MAX_SYSTEM_PROMPT_LENGTH}`;
+        }
+
+        function updateSelectedFilesHint() {
+            const fileCount = knowledgeFilesInput.files?.length || 0;
+            if (!currentRoleKey) {
+                uploadStatus.className = 'status-text';
+                uploadStatus.textContent = '请选择角色后上传知识库文件';
+                return;
+            }
+            if (!fileCount) {
+                uploadStatus.className = 'status-text';
+                uploadStatus.textContent = '支持 txt、md、pdf、docx、pptx、png、jpg、jpeg';
+                return;
+            }
+            uploadStatus.className = 'status-text';
+            uploadStatus.textContent = `已选择 ${fileCount} 个文件，点击“上传文件”开始导入`;
+        }
+
+        async function uploadKnowledgeFiles() {
+            const files = Array.from(knowledgeFilesInput.files || []);
+            if (!currentRoleKey) {
+                uploadStatus.className = 'status-text error';
+                uploadStatus.textContent = '请先选择角色';
+                return;
+            }
+            if (!files.length) {
+                uploadStatus.className = 'status-text error';
+                uploadStatus.textContent = '请先选择要上传的文件';
+                return;
+            }
+
+            const formData = new FormData();
+            files.forEach((file) => formData.append('files', file));
+
+            uploadStatus.className = 'status-text';
+            uploadStatus.textContent = '正在上传并处理知识库文件，请稍候...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/roles/${encodeURIComponent(currentRoleKey)}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    const detail = typeof payload?.detail === 'string'
+                        ? payload.detail
+                        : payload?.detail?.message || '上传失败';
+                    throw new Error(detail);
+                }
+
+                knowledgeFilesInput.value = '';
+                uploadStatus.className = 'status-text success';
+                uploadStatus.textContent = `上传成功，共处理 ${payload.chunk_count || 0} 个知识块`;
+                await loadRoles(currentRoleKey);
+            } catch (error) {
+                uploadStatus.className = 'status-text error';
+                uploadStatus.textContent = error.message;
+            }
+        }
+
+        async function deleteCurrentRole() {
+            if (!currentRoleKey) {
+                uploadStatus.className = 'status-text error';
+                uploadStatus.textContent = '请先选择要删除的角色';
+                return;
+            }
+
+            const role = roleItems.find((item) => item.key === currentRoleKey);
+            const roleName = role?.display_name || currentRoleKey;
+            if (!window.confirm(`确认删除角色“${roleName}”吗？该角色的知识库文件和已入库内容会一并删除。`)) {
+                return;
+            }
+
+            try {
+                deleteRoleBtn.disabled = true;
+                uploadStatus.className = 'status-text';
+                uploadStatus.textContent = '正在删除角色及其知识库，请稍候...';
+
+                const payload = await requestJson(`${API_BASE_URL}/api/roles/${encodeURIComponent(currentRoleKey)}`, {
+                    method: 'DELETE'
+                });
+
+                knowledgeFilesInput.value = '';
+                uploadStatus.className = 'status-text success';
+                uploadStatus.textContent = `角色“${roleName}”已删除，清理了 ${payload.deleted_chunks || 0} 个知识块`;
+                await loadRoles('');
+            } catch (error) {
+                uploadStatus.className = 'status-text error';
+                uploadStatus.textContent = error.message;
+            } finally {
+                deleteRoleBtn.disabled = !currentRoleKey;
+            }
+        }
+
+        function formatFileSize(size) {
+            if (!Number.isFinite(size)) return '';
+            if (size < 1024) return `${size} B`;
+            if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+            return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+        }
+
+        function formatTime(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+            return date.toLocaleString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>

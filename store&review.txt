@@ -1,0 +1,52 @@
+要做到“下次打开不变”，你要同时保存两样：代码状态 + 环境状态。
+在 E:\AllCode\integrated_qa_system 执行这套就够了：
+# 1) 保存代码状态
+cd E:\AllCode\integrated_qa_system
+git add -A
+git commit -m "stable: 可运行版本"
+git tag stable-2026-03-30
+
+# 2) 保存 conda + pip 环境状态（在 oooo 环境里）
+conda activate oooo
+conda env export --from-history > environment.yml
+conda list --explicit > conda-explicit.txt
+python -m pip freeze > requirements-lock.txt
+然后把这些文件也提交进 Git：
+git add environment.yml conda-explicit.txt requirements-lock.txt
+git commit -m "chore: lock runtime environment"
+下次恢复时：
+git checkout stable-2026-03-30
+conda create -n oooo_restore --file conda-explicit.txt
+conda activate oooo_restore
+
+补充一条关键习惯：每次启动都先 cd E:\AllCode\integrated_qa_system 再运行，避免相对路径问题。Reconnecting... 1/5
+用一套“可复现快照”就能保证下次基本不变：锁环境 + 提交代码 + 固定启动方式。
+1.
+锁定当前 Conda 环境（最关键）
+
+conda activate oooo
+conda env export --no-builds > E:\AllCode\integrated_qa_system\environment.lock.yml
+conda list --explicit > E:\AllCode\integrated_qa_system\conda-explicit.txt
+python -m pip freeze > E:\AllCode\integrated_qa_system\requirements-lock.txt
+
+2.
+保存当前代码状态（Git）
+cd E:\AllCode\integrated_qa_system
+git add -A
+git commit -m "stable: 可运行环境快照"
+git tag stable-2026-03-30
+如果有远程仓库再执行：
+git push
+git push --tags
+3.
+固定启动命令（避免路径问题） 以后都从项目目录启动：
+cd E:\AllCode\integrated_qa_system
+python app.py
+最好写个 start.ps1，每次双击/执行同一脚本启动。
+4.
+下次恢复环境
+conda env create -n oooo_restore -f E:\AllCode\integrated_qa_system\environment.lock.yml
+conda activate oooo_restore
+python -m pip install -r E:\AllCode\integrated_qa_system\requirements-lock.txt
+5.
+额外安全建议 你之前贴过明文 API Key，建议立刻在平台上重置/更换 key，并改成环境变量读取，不要再写进 config.ini。

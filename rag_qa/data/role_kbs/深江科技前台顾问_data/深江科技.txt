@@ -1,0 +1,63 @@
+{
+  "company_name": "浙江深江智能科技有限公司",
+  "company_short_name": "深江科技智能有限公司",
+  "location": "浙江省湖州市安吉县",
+  "establish_date": "2024-04-10",
+  "legal_person": "黄邦明",
+  "registered_capital": "5000万元人民币",
+  "business_status": "存续",
+  "address": "浙江省湖州市安吉县递铺街道光竹山路北侧、绕城北路东侧两山高新小微（共富）产业园9号楼",
+  "industry": "电子科技、智能硬件、安防设备、电源适配器",
+  "main_business": [
+    "安防摄像头研发、生产与销售",
+    "手机/设备充电器、电源适配器制造",
+    "PCBA主板SMT贴片加工",
+    "智能硬件OEM/ODM代工",
+    "电子产品注塑与成品组装"
+  ],
+  "core_products": {
+    "camera": [
+      "家用智能云台摄像头（1080P/4K、人形检测、双向语音）",
+      "商用半球/枪机摄像头（POE供电、红外夜视、移动侦测）",
+      "工业级防水监控摄像头（IP65/IP67、低照度、AI行为分析）"
+    ],
+    "charger": [
+      "5W-65W常规电源适配器",
+      "PD3.0/QC5.0快充充电器",
+      "GaN氮化镓快充（30W-120W）",
+      "安防设备专用12V/24V工业电源"
+    ]
+  },
+  "production_capacity": {
+    "monthly_camera": "30万台",
+    "monthly_charger": "100万只",
+    "monthly_pcba": "50万片"
+  },
+  "certifications": [
+    "ISO9001质量管理体系",
+    "ISO14001环境管理体系",
+    "CCC",
+    "CE",
+    "FCC",
+    "RoHS"
+  ],
+  "market": {
+    "domestic": "华东、华南、华北安防工程商、智能家居品牌",
+    "overseas": "美国、德国、英国、日本、韩国、东南亚、中东",
+    "export_ratio": "40%"
+  },
+  "scale": "员工约50人，研发人员约20人",
+  "advantage": [
+    "安吉本地生产基地，交期稳定",
+    "自主研发+自动化产线，成本可控",
+    "支持OEM/ODM定制",
+    "全流程质检，产品可靠性高"
+  ],
+  "contact": {
+    "phone": "0572-5888666",
+    "mobile": "15757293960",
+    "email": "sales@shenjiangtech.com",
+    "website": "https://www.shenjiangtech.com"
+  },
+  "business_goal_2026": "年产值目标8亿元，拓展海外市场至南美、非洲"
+}

@@ -1,0 +1,59 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.idea/
+.vscode/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Logs
+logs/
+*.log
+
+# Secrets
+.env
+.env.*
+secrets.json
+private_key.pem
+*.key
+
+# Local database / temp
+*.db
+*.sqlite3
+temp/
+tmp/
+
+# Uploads / large files
+uploads/
+models/
+checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
+# Local config
+config.ini
+
+# Local virtual environment
+.venv_ablation/
+
+# Local IDE
+
+# Runtime logs
+
+# Large local models and training outputs
+rag_qa/models/
+rag_qa/core/bert_results/
+*.bin
+*.safetensors
+*.pt
+*.pth
+rag_qa/core/bert_query_classifier/
+rag_qa/nlp_bert_document-segmentation_chinese-base/
+rag_qa/core/classify_data/

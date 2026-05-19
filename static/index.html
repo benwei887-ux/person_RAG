@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG 智能问答系统</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            },
+            startup: {
+                typeset: false
+            }
+        };
+    </script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <script src="/static/vendor/marked.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #111111;
+            --secondary-color: #6b6f76;
+            --bg-color: #ececec;
+            --panel-bg: #ffffff;
+            --sidebar-bg: #f7f7f8;
+            --text-color: #1f2328;
+            --border-color: #e7e7e8;
+            --hover-color: #ececef;
+            --danger-color: #c0392b;
+            --success-color: #1f8b4c;
+            --assistant-accent: #19a37f;
+            --user-bubble: #2f2f2f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #f5f5f3;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.65rem;
+            background: rgba(255, 255, 255, 0.76);
+            backdrop-filter: blur(10px);
+            color: var(--text-color);
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+        }
+
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #111111;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .brand-text {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: rgba(17, 17, 17, 0.82);
+            letter-spacing: 0.01em;
+        }
+
+        .container {
+            width: 100%;
+            padding: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-container {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .sidebar {
+            width: 260px;
+            background-color: #fbfbfa;
+            padding: 0.85rem;
+            border-right: 1px solid rgba(17, 17, 17, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at top, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.78)),
+                linear-gradient(180deg, #fafaf8 0%, #ffffff 24%, #ffffff 100%);
+        }
+
+        .chat-shell {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.2rem 0.65rem;
+            border-bottom: 1px solid rgba(17, 17, 17, 0.04);
+            background: rgba(255, 255, 255, 0.58);
+            backdrop-filter: blur(8px);
+        }
+
+        .chat-header-title {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        .chat-header-subtitle {
+            margin-top: 0.2rem;
+            font-size: 0.85rem;
+            color: var(--secondary-color);
+        }
+
+        .chat-history {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 1.1rem 1.25rem 1rem;
+            overscroll-behavior: contain;
+        }
+
+        .chat-input-container {
+            flex-shrink: 0;
+            padding: 0.55rem 1.25rem 0.45rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.84) 18%, #ffffff 100%);
+            backdrop-filter: blur(8px);
+        }
+
+        .main-content.empty-state .chat-history {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .source-filter {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: min(100%, 880px);
+            margin: 0 auto;
+            color: var(--secondary-color);
+            font-size: 0.84rem;
+        }
+
+        .source-filter select,
+        .chat-input {
+            border: 1px solid rgba(17, 17, 17, 0.08);
+            font-size: 1rem;
+        }
+
+        .source-filter select {
+            padding: 0.32rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+        }
+
+        .input-group {
+            display: flex;
+            align-items: stretch;
+            gap: 0.6rem;
+            width: min(100%, 880px);
+            margin: 0 auto;
+            padding: 0.55rem 0.65rem;
+            border: 1px solid rgba(17, 17, 17, 0.07);
+            border-radius: 26px;
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 8px 24px rgba(17, 17, 17, 0.06);
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.45rem 0;
+            border: none;
+            background: transparent;
+            resize: none;
+            min-height: 42px;
+            max-height: 160px;
+            overflow-y: auto;
+            outline: none;
+        }
+
+        .icon-btn,
+        .send-btn,
+        .new-session-btn,
+        .clear-history-btn {
+            border: none;
+            cursor: pointer;
+        }
+
+        .send-btn {
+            background-color: var(--primary-color);
+            color: #fff;
+            width: 40px;
+            min-width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            align-self: flex-end;
+        }
+
+        .icon-btn {
+            width: 40px;
+            min-width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(17, 17, 17, 0.04);
+            border: none;
+            color: var(--text-color);
+            align-self: flex-end;
+        }
+
+        .icon-btn.recording {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+            color: #fff;
+        }
+
+        .voice-input-status {
+            min-height: 1.25rem;
+            font-size: 0.85rem;
+            color: var(--secondary-color);
+        }
+
+        .voice-input-status.listening {
+            color: var(--danger-color);
+        }
+
+        .voice-input-status.ready {
+            color: var(--success-color);
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.9rem;
+            width: min(100%, 880px);
+            margin: 0 auto 0.95rem;
+        }
+
+        .user-message {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .user-message .message-avatar {
+            background: #202123;
+            color: #fff;
+        }
+
+        .system-message .message-avatar {
+            background: rgba(25, 163, 127, 0.14);
+            color: var(--assistant-accent);
+        }
+
+        .message-body {
+            max-width: min(100%, 760px);
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .message-content {
+            max-width: 100%;
+            padding: 0.9rem 1rem;
+            border-radius: 20px;
+            word-break: break-word;
+            background: rgba(255, 255, 255, 0.97);
+            border: 1px solid rgba(17, 17, 17, 0.06);
+            box-shadow: 0 6px 20px rgba(17, 17, 17, 0.04);
+        }
+
+        .user-message .message-content {
+            background-color: var(--user-bubble);
+            color: #fff;
+            border: none;
+        }
+
+        .system-message .message-content {
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+
+        .message-content pre {
+            background-color: #16181d;
+            color: #f7f7f8;
+            padding: 1rem;
+            border-radius: 14px;
+            overflow-x: auto;
+        }
+
+        .message-content p + p {
+            margin-top: 0.85rem;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .tts-play-btn {
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-color);
+            border-radius: 999px;
+            padding: 0.45rem 0.85rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .tts-play-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .tts-status {
+            font-size: 0.85rem;
+            color: var(--secondary-color);
+        }
+
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0.78rem 1rem;
+            background-color: rgba(255, 255, 255, 0.94);
+            border-radius: 20px;
+            margin: 0 auto 0.95rem;
+            width: min(100%, 880px);
+            max-width: 880px;
+            border: 1px solid rgba(17, 17, 17, 0.06);
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--secondary-color);
+            margin-right: 4px;
+            animation: typing 1s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+            margin-right: 0;
+        }
+
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .session-controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .new-session-btn,
+        .clear-history-btn {
+            background-color: #ffffff;
+            color: var(--text-color);
+            padding: 0.56rem 0.78rem;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            border: 1px solid rgba(17, 17, 17, 0.06);
+        }
+
+        .history-title {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .history-item {
+            padding: 0.72rem 0.82rem;
+            cursor: pointer;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            border-radius: 14px;
+            border: 1px solid transparent;
+        }
+
+        .history-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .history-item:hover {
+            background-color: var(--hover-color);
+        }
+
+        .history-item.active {
+            background-color: #ffffff;
+            box-shadow: 0 10px 24px rgba(17, 17, 17, 0.06);
+            border-color: rgba(17, 17, 17, 0.06);
+        }
+
+        .history-question,
+        .history-answer {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-question {
+            font-weight: 700;
+        }
+
+        .history-answer {
+            font-size: 0.85rem;
+            color: var(--secondary-color);
+        }
+
+        .delete-session-btn {
+            border: none;
+            background: transparent;
+            color: var(--secondary-color);
+            cursor: pointer;
+            padding: 0.1rem 0.25rem;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .delete-session-btn:hover {
+            color: var(--danger-color);
+            background: rgba(192, 57, 43, 0.08);
+        }
+
+        .history-meta {
+            margin-top: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--secondary-color);
+        }
+
+        .empty-history {
+            padding: 1rem 0.5rem;
+            color: var(--secondary-color);
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .session-info {
+            font-size: 0.78rem;
+            color: var(--secondary-color);
+            padding: 0.65rem 0.8rem;
+            background: rgba(255, 255, 255, 0.74);
+            border-radius: 12px;
+            border: 1px solid rgba(17, 17, 17, 0.05);
+        }
+
+        .empty-chat-state {
+            width: min(100%, 720px);
+            margin: 0 auto;
+            text-align: center;
+            padding: 1rem 0 1.4rem;
+        }
+
+        .empty-chat-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(25, 163, 127, 0.12);
+            color: var(--assistant-accent);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .empty-chat-title {
+            margin-top: 0.9rem;
+            font-size: clamp(1.35rem, 2.6vw, 2rem);
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .empty-chat-text {
+            margin-top: 0.55rem;
+            color: var(--secondary-color);
+            font-size: 0.94rem;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                max-height: 280px;
+            }
+
+            .chat-header {
+                padding: 0.75rem 0.9rem 0.55rem;
+            }
+
+            .chat-history {
+                padding: 0.95rem 0.85rem 0.8rem;
+            }
+
+            .chat-input-container {
+                padding: 0.55rem 0.85rem 0.4rem;
+            }
+
+            .message,
+            .typing-indicator,
+            .source-filter,
+            .input-group {
+                max-width: 100%;
+            }
+
+            .message-body {
+                max-width: calc(100% - 52px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand-mark">R</div>
+        <div class="brand-text">RAG 智能问答系统</div>
+    </header>
+
+    <div class="container">
+        <div class="chat-container">
+            <div class="sidebar">
+                <div class="session-controls">
+                    <button class="new-session-btn" id="newSessionBtn">
+                        <i class="fas fa-plus"></i> 新会话
+                    </button>
+                    <button class="clear-history-btn" id="clearHistoryBtn">
+                        <i class="fas fa-trash"></i> 清空历史
+                    </button>
+                </div>
+                <div class="history-title">历史会话</div>
+                <div class="history-list" id="historyList"></div>
+                <div class="session-info" id="sessionInfo"></div>
+            </div>
+
+            <div class="main-content">
+                <div class="chat-header">
+                    <div>
+                        <div class="chat-header-title">智能问答助手</div>
+                        <div class="chat-header-subtitle" id="chatHeaderSubtitle">新会话</div>
+                    </div>
+                </div>
+                <div class="chat-shell">
+                    <div class="chat-history" id="chatHistory"></div>
+
+                    <div class="chat-input-container">
+                        <div class="source-filter">
+                            <label for="sourceFilter">角色知识库：</label>
+                            <select id="sourceFilter">
+                                <option value="">通用</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <button class="icon-btn" id="voiceInputBtn" type="button" title="语音输入">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                            <textarea
+                                class="chat-input"
+                                id="chatInput"
+                                placeholder="请输入您的问题..."
+                                rows="1"
+                            ></textarea>
+                            <button class="send-btn" id="sendBtn" type="button">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <div class="voice-input-status" id="voiceInputStatus"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSessionId = null;
+        let sessionItems = [];
+        let isResponseInProgress = false;
+        let socket = null;
+        let currentAudio = null;
+        let roleItems = [];
+        let speechRecognition = null;
+        let isVoiceListening = false;
+        let finalTranscript = '';
+        const ROLE_MANAGE_VALUE = '__manage_roles__';
+        const ROLE_MANAGE_URL = `${window.location.origin}/static/knowledge-manager.html`;
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const API_BASE_URL = '';
+        const chatHistory = document.getElementById('chatHistory');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const sourceFilter = document.getElementById('sourceFilter');
+        const historyList = document.getElementById('historyList');
+        const sessionInfo = document.getElementById('sessionInfo');
+        const chatHeaderSubtitle = document.getElementById('chatHeaderSubtitle');
+        const newSessionBtn = document.getElementById('newSessionBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const voiceInputBtn = document.getElementById('voiceInputBtn');
+        const voiceInputStatus = document.getElementById('voiceInputStatus');
+        const mainContent = document.querySelector('.main-content');
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            resetChatHistory();
+            initSpeechRecognition();
+            bindEvents();
+
+            try {
+                await loadSources();
+                await refreshSessions();
+                if (sessionItems.length > 0) {
+                    await switchSession(sessionItems[0].session_id);
+                } else {
+                    await createNewSession();
+                }
+            } catch (error) {
+                console.error('初始化失败:', error);
+                addMessage('system', `系统初始化失败：${error.message}`);
+            }
+        });
+
+        function bindEvents() {
+            sendBtn.addEventListener('click', sendMessage);
+            voiceInputBtn.addEventListener('click', toggleVoiceInput);
+            sourceFilter.addEventListener('change', () => {
+                if (sourceFilter.value === ROLE_MANAGE_VALUE) {
+                    window.location.href = ROLE_MANAGE_URL;
+                    return;
+                }
+            });
+            chatInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    sendMessage();
+                }
+            });
+            chatInput.addEventListener('input', autoResizeInput);
+            newSessionBtn.addEventListener('click', () => createNewSession());
+            clearHistoryBtn.addEventListener('click', clearHistory);
+        }
+
+        async function requestJson(url, options = {}) {
+            const response = await fetch(url, options);
+            let payload = null;
+
+            try {
+                payload = await response.json();
+            } catch (error) {
+                payload = null;
+            }
+
+            if (!response.ok) {
+                const detail = typeof payload?.detail === 'string'
+                    ? payload.detail
+                    : payload?.detail?.message || '请求失败';
+                throw new Error(detail);
+            }
+
+            return payload;
+        }
+
+        function initSpeechRecognition() {
+            if (!SpeechRecognition) {
+                voiceInputBtn.disabled = true;
+                voiceInputStatus.textContent = '当前浏览器不支持语音输入，请使用 Chrome 或 Edge。';
+                return;
+            }
+
+            speechRecognition = new SpeechRecognition();
+            speechRecognition.lang = 'zh-CN';
+            speechRecognition.continuous = true;
+            speechRecognition.interimResults = true;
+
+            speechRecognition.onstart = () => {
+                isVoiceListening = true;
+                voiceInputBtn.classList.add('recording');
+                voiceInputStatus.className = 'voice-input-status listening';
+                voiceInputStatus.textContent = '正在听写，点击麦克风可停止。';
+                finalTranscript = chatInput.value.trim() ? `${chatInput.value.trim()} ` : '';
+            };
+
+            speechRecognition.onresult = (event) => {
+                let interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i += 1) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                chatInput.value = `${finalTranscript}${interimTranscript}`.trim();
+                autoResizeInput();
+            };
+
+            speechRecognition.onerror = (event) => {
+                stopVoiceInputUI();
+                if (event.error === 'not-allowed') {
+                    voiceInputStatus.textContent = '麦克风权限被拒绝，请在浏览器中允许访问麦克风。';
+                    return;
+                }
+                if (event.error === 'no-speech') {
+                    voiceInputStatus.textContent = '没有识别到语音，请再试一次。';
+                    return;
+                }
+                voiceInputStatus.textContent = `语音输入失败: ${event.error}`;
+            };
+
+            speechRecognition.onend = () => {
+                if (!isVoiceListening) {
+                    return;
+                }
+                stopVoiceInputUI();
+                chatInput.value = finalTranscript.trim();
+                autoResizeInput();
+                voiceInputStatus.className = 'voice-input-status ready';
+                voiceInputStatus.textContent = chatInput.value
+                    ? '语音识别完成，可直接发送或继续编辑。'
+                    : '语音输入已停止。';
+            };
+        }
+
+        function toggleVoiceInput() {
+            if (!speechRecognition || isResponseInProgress) {
+                return;
+            }
+            if (isVoiceListening) {
+                isVoiceListening = false;
+                speechRecognition.stop();
+                return;
+            }
+            speechRecognition.start();
+        }
+
+        function stopVoiceInputUI() {
+            isVoiceListening = false;
+            voiceInputBtn.classList.remove('recording');
+        }
+
+        function autoResizeInput() {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = `${Math.min(chatInput.scrollHeight, 160)}px`;
+        }
+
+        function getWelcomeMessage() {
+            return '你好，我是智能问答助手，有什么我可以帮你的？';
+        }
+
+        function setChatEmptyState(isEmpty) {
+            mainContent.classList.toggle('empty-state', isEmpty);
+        }
+
+        function renderEmptyState() {
+            chatHistory.innerHTML = `
+                <div class="empty-chat-state">
+                    <div class="empty-chat-badge">AI Assistant</div>
+                    <div class="empty-chat-title">智能问答助手</div>
+                    <div class="empty-chat-text">${escapeHtml(getWelcomeMessage())}</div>
+                </div>
+            `;
+            setChatEmptyState(true);
+        }
+
+        function activateConversationLayout() {
+            if (!mainContent.classList.contains('empty-state')) {
+                return;
+            }
+
+            chatHistory.innerHTML = '';
+            setChatEmptyState(false);
+        }
+
+        function resetChatHistory() {
+            renderEmptyState();
+        }
+
+        async function createNewSession() {
+            if (isResponseInProgress) return;
+
+            const data = await requestJson(`${API_BASE_URL}/api/create_session`, { method: 'POST' });
+            currentSessionId = data.session_id;
+            sessionItems = [
+                buildPendingSession(currentSessionId),
+                ...sessionItems.filter((item) => item.session_id !== currentSessionId)
+            ];
+            renderSessionList();
+            await switchSession(currentSessionId, { skipRefresh: true });
+        }
+
+        async function loadSources() {
+            const data = await requestJson(`${API_BASE_URL}/api/sources`);
+            roleItems = Array.isArray(data.roles) ? data.roles : [];
+            renderRoleOptions();
+        }
+
+        function renderRoleOptions(selectedRoleKey = sourceFilter.value) {
+            sourceFilter.innerHTML = '<option value="">通用</option>';
+
+            roleItems.forEach((role) => {
+                const option = document.createElement('option');
+                option.value = role.key;
+                option.textContent = role.display_name;
+                sourceFilter.appendChild(option);
+            });
+
+            const manageOption = document.createElement('option');
+            manageOption.value = ROLE_MANAGE_VALUE;
+            manageOption.textContent = '+ 添加角色/知识库';
+            sourceFilter.appendChild(manageOption);
+
+            if (selectedRoleKey && roleItems.some((role) => role.key === selectedRoleKey)) {
+                sourceFilter.value = selectedRoleKey;
+            } else {
+                sourceFilter.value = '';
+            }
+        }
+
+        function buildPendingSession(sessionId) {
+            const timestamp = new Date().toISOString();
+            return {
+                session_id: sessionId,
+                title: '新会话',
+                created_at: timestamp,
+                updated_at: timestamp,
+                message_count: 0,
+                last_question: '',
+                last_answer: '',
+            };
+        }
+
+        function getSessionTitle(session) {
+            return session.title || session.last_question || '新会话';
+        }
+
+        function getSessionPreview(session) {
+            if (session.last_question) return session.last_question;
+            if (session.last_answer) return session.last_answer;
+            return '暂无聊天记录';
+        }
+
+        function formatSessionTime(value) {
+            if (!value) return '';
+
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+
+            return date.toLocaleString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+        }
+
+        async function refreshSessions(preferredSessionId = currentSessionId) {
+            const data = await requestJson(`${API_BASE_URL}/api/sessions`);
+            sessionItems = Array.isArray(data.sessions) ? data.sessions : [];
+
+            if (
+                preferredSessionId &&
+                !sessionItems.some((item) => item.session_id === preferredSessionId)
+            ) {
+                sessionItems.unshift(buildPendingSession(preferredSessionId));
+            }
+
+            renderSessionList();
+        }
+
+        function renderSessionList() {
+            historyList.innerHTML = '';
+
+            if (sessionItems.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">还没有历史会话</div>';
+                return;
+            }
+
+            sessionItems.forEach((session) => {
+                const sessionItem = document.createElement('div');
+                sessionItem.className = 'history-item';
+                if (session.session_id === currentSessionId) {
+                    sessionItem.classList.add('active');
+                }
+
+                sessionItem.innerHTML = `
+                    <div class="history-item-header">
+                        <div class="history-question">${escapeHtml(getSessionTitle(session))}</div>
+                        <button class="delete-session-btn" type="button" title="删除会话" data-session-id="${escapeHtml(session.session_id)}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="history-answer">${escapeHtml(getSessionPreview(session))}</div>
+                    <div class="history-meta">
+                        <span>${session.message_count || 0} 条</span>
+                        <span>${escapeHtml(formatSessionTime(session.updated_at))}</span>
+                    </div>
+                `;
+
+                sessionItem.addEventListener('click', async () => {
+                    if (isResponseInProgress || session.session_id === currentSessionId) return;
+                    await switchSession(session.session_id);
+                });
+
+                const deleteButton = sessionItem.querySelector('.delete-session-btn');
+                deleteButton.addEventListener('click', async (event) => {
+                    event.stopPropagation();
+                    await deleteSession(session.session_id);
+                });
+
+                historyList.appendChild(sessionItem);
+            });
+        }
+
+        function updateSessionInfo() {
+            if (!currentSessionId) {
+                sessionInfo.textContent = '未选择会话';
+                chatHeaderSubtitle.textContent = '新会话';
+                return;
+            }
+
+            const currentSession = sessionItems.find((item) => item.session_id === currentSessionId);
+            const title = currentSession ? getSessionTitle(currentSession) : '新会话';
+            sessionInfo.textContent = `${title} · ${currentSessionId.slice(0, 8)}...`;
+            chatHeaderSubtitle.textContent = title;
+        }
+
+        async function switchSession(sessionId, options = {}) {
+            currentSessionId = sessionId;
+            updateSessionInfo();
+            renderSessionList();
+            await loadConversation(sessionId);
+
+            if (!options.skipRefresh) {
+                await refreshSessions(sessionId);
+                updateSessionInfo();
+            }
+        }
+
+        async function loadConversation(sessionId) {
+            if (!sessionId) {
+                resetChatHistory();
+                return;
+            }
+
+            const data = await requestJson(`${API_BASE_URL}/api/history/${sessionId}`);
+            chatHistory.innerHTML = '';
+
+            if (!Array.isArray(data.history) || data.history.length === 0) {
+                renderEmptyState();
+                return;
+            }
+
+            setChatEmptyState(false);
+            data.history.forEach((item) => {
+                addMessage('user', item.question);
+                addMessage('system', item.answer, null, true);
+            });
+            scrollToBottom();
+        }
+
+        async function clearHistory() {
+            if (!currentSessionId || isResponseInProgress) return;
+
+            await requestJson(`${API_BASE_URL}/api/history/${currentSessionId}`, {
+                method: 'DELETE'
+            });
+            await refreshSessions(currentSessionId);
+            await loadConversation(currentSessionId);
+            updateSessionInfo();
+        }
+
+        async function deleteSession(sessionId) {
+            if (!sessionId || isResponseInProgress) return;
+
+            const confirmed = window.confirm('确认删除这个会话及其全部聊天记录吗？');
+            if (!confirmed) return;
+
+            const deletedCurrent = sessionId === currentSessionId;
+            const nextSession = sessionItems.find((item) => item.session_id !== sessionId);
+
+            await requestJson(`${API_BASE_URL}/api/sessions/${sessionId}`, {
+                method: 'DELETE'
+            });
+
+            sessionItems = sessionItems.filter((item) => item.session_id !== sessionId);
+
+            if (deletedCurrent) {
+                if (nextSession) {
+                    await switchSession(nextSession.session_id, { skipRefresh: true });
+                } else {
+                    currentSessionId = null;
+                    resetChatHistory();
+                    await createNewSession();
+                    return;
+                }
+            }
+
+            await refreshSessions(currentSessionId);
+            updateSessionInfo();
+        }
+
+        function createMessageElement(type, content, roleProfile = null, enableTts = false) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${type === 'user' ? 'user-message' : 'system-message'}`;
+
+            const avatarElement = document.createElement('div');
+            avatarElement.className = 'message-avatar';
+            avatarElement.textContent = type === 'user' ? 'U' : 'AI';
+
+            const bodyElement = document.createElement('div');
+            bodyElement.className = 'message-body';
+
+            const contentElement = document.createElement('div');
+            contentElement.className = 'message-content';
+            renderContent(contentElement, content);
+            bodyElement.appendChild(contentElement);
+
+            if (type === 'system' && enableTts) {
+                attachTtsAction(bodyElement, content, roleProfile);
+            }
+
+            messageElement.appendChild(avatarElement);
+            messageElement.appendChild(bodyElement);
+
+            return { messageElement, contentElement };
+        }
+
+        function addMessage(type, content, roleProfile = null, enableTts = false) {
+            activateConversationLayout();
+            const { messageElement } = createMessageElement(type, content, roleProfile, enableTts);
+            chatHistory.appendChild(messageElement);
+            scrollToBottom();
+            return messageElement;
+        }
+
+        function renderContent(element, content) {
+            const rawContent = String(content || '');
+
+            if (window.marked && typeof window.marked.parse === 'function') {
+                element.innerHTML = window.marked.parse(rawContent);
+            } else {
+                element.innerHTML = escapeHtml(rawContent).replace(/\n/g, '<br>');
+            }
+            if (
+                window.MathJax &&
+                typeof window.MathJax.typesetPromise === 'function'
+            ) {
+                window.MathJax.typesetPromise([element]).catch((error) => {
+                    console.error('MathJax 渲染失败:', error);
+                });
+            }
+        }
+
+        async function sendMessage() {
+            const query = chatInput.value.trim();
+            const filter = sourceFilter.value;
+            if (!query || isResponseInProgress || !currentSessionId) return;
+
+            if (isVoiceListening && speechRecognition) {
+                isVoiceListening = false;
+                speechRecognition.stop();
+            }
+
+            chatInput.value = '';
+            autoResizeInput();
+            voiceInputStatus.textContent = '';
+            addMessage('user', query);
+
+            isResponseInProgress = true;
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'typing-indicator';
+            typingIndicator.innerHTML = '<span></span><span></span><span></span>';
+            activateConversationLayout();
+            chatHistory.appendChild(typingIndicator);
+            scrollToBottom();
+
+            try {
+                const data = await requestJson(`${API_BASE_URL}/api/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query,
+                        source_filter: filter || null,
+                        session_id: currentSessionId
+                    })
+                });
+
+                typingIndicator.remove();
+
+                if (data.is_streaming) {
+                    const { messageElement, contentElement } = createMessageElement(
+                        'system',
+                        '',
+                        data.role_profile,
+                        false
+                    );
+                    chatHistory.appendChild(messageElement);
+                    await handleStreamingResponse(query, filter, contentElement, messageElement);
+                } else {
+                    addMessage('system', data.answer, data.role_profile, true);
+                }
+
+                await refreshSessions(currentSessionId);
+                updateSessionInfo();
+            } catch (error) {
+                typingIndicator.remove();
+                addMessage('system', `抱歉，发生错误：${error.message}`);
+            } finally {
+                isResponseInProgress = false;
+                scrollToBottom();
+            }
+        }
+
+        async function handleStreamingResponse(query, filter, contentElement, messageElement) {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.close();
+            }
+
+            return new Promise((resolve, reject) => {
+                const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${wsProtocol}//${window.location.host}${API_BASE_URL}/api/stream`;
+                socket = new WebSocket(wsUrl);
+
+                let accumulatedContent = '';
+                let roleProfile = null;
+
+                socket.onopen = () => {
+                    socket.send(JSON.stringify({
+                        query,
+                        source_filter: filter || null,
+                        session_id: currentSessionId
+                    }));
+                };
+
+                socket.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+
+                    if (data.type === 'start') {
+                        roleProfile = data.role_profile || null;
+                        return;
+                    }
+
+                    if (data.type === 'token') {
+                        accumulatedContent += data.token;
+                        renderContent(contentElement, accumulatedContent);
+                        scrollToBottom();
+                        return;
+                    }
+
+                    if (data.type === 'end') {
+                        const bodyElement = messageElement.querySelector('.message-body') || messageElement;
+                        attachTtsAction(bodyElement, accumulatedContent, roleProfile);
+                        socket.close();
+                        resolve();
+                        return;
+                    }
+
+                    if (data.type === 'error') {
+                        contentElement.innerHTML += `<p>[错误: ${data.error}]</p>`;
+                        socket.close();
+                        reject(new Error(data.error));
+                    }
+                };
+
+                socket.onerror = (error) => {
+                    reject(error);
+                };
+
+                socket.onclose = () => {
+                    resolve();
+                };
+            });
+        }
+
+        function attachTtsAction(containerElement, content, roleProfile) {
+            const exists = containerElement.querySelector('.message-actions');
+            if (exists) return;
+
+            const actionsElement = document.createElement('div');
+            actionsElement.className = 'message-actions';
+
+            const playButton = document.createElement('button');
+            playButton.className = 'tts-play-btn';
+            playButton.type = 'button';
+            playButton.innerHTML = '<i class="fas fa-volume-up"></i> 播放语音';
+
+            const statusElement = document.createElement('span');
+            statusElement.className = 'tts-status';
+            statusElement.textContent = roleProfile?.voice_id
+                ? `音色: ${roleProfile.voice_id}`
+                : '未绑定音色';
+
+            playButton.addEventListener('click', () => playMessageAudio(content, roleProfile, playButton, statusElement));
+            actionsElement.appendChild(playButton);
+            actionsElement.appendChild(statusElement);
+            containerElement.appendChild(actionsElement);
+        }
+
+        async function playMessageAudio(text, roleProfile, button, statusElement) {
+            if (!text || !text.trim()) {
+                statusElement.textContent = '当前回答为空，无法播放。';
+                return;
+            }
+
+            button.disabled = true;
+            statusElement.textContent = '语音合成中...';
+
+            try {
+                const payload = await requestJson(`${API_BASE_URL}/api/tts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text,
+                        voice_id: roleProfile?.voice_id || null,
+                        source_filter: roleProfile?.key || null
+                    })
+                });
+
+                if (payload.audio_url) {
+                    if (currentAudio) {
+                        currentAudio.pause();
+                    }
+                    currentAudio = new Audio(payload.audio_url);
+                    await currentAudio.play();
+                    statusElement.textContent = '正在播放';
+                    return;
+                }
+
+                statusElement.textContent = 'TTS 已返回，但未提供可播放音频。';
+            } catch (error) {
+                console.error('TTS 播放失败:', error);
+                statusElement.textContent = '语音播放失败';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function scrollToBottom() {
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+    </script>
+</body>
+</html>
