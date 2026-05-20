@@ -30,6 +30,7 @@ class QueryClassifier:
         self.model_path = model_path
         # 加载 BERT 分词器
         bert_path = os.path.join(rag_qa_path, 'models', 'bert-base-chinese')
+        self.bert_path = bert_path
         # self.tokenizer = BertTokenizer.from_pretrained("../models/bert-base-chinese")
         self.tokenizer = BertTokenizer.from_pretrained(bert_path)
         # 初始化模型
@@ -54,7 +55,7 @@ class QueryClassifier:
             logger.info(f"加载模型: {self.model_path}")
         else:
             # 初始化新模型
-            self.model = BertForSequenceClassification.from_pretrained("../models/bert-base-chinese", num_labels=2)
+            self.model = BertForSequenceClassification.from_pretrained(self.bert_path, num_labels=2)
             # print(f'self.model--》{self.model}')
             # 将模型移到指定设备
             self.model.to(self.device)

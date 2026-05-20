@@ -6,6 +6,7 @@ import time
 
 import numpy as np
 import torch.cuda
+from huggingface_hub import snapshot_download
 from langchain_core.documents import Document
 from milvus_model.hybrid import BGEM3EmbeddingFunction
 from pymilvus import AnnSearchRequest, DataType, MilvusClient, WeightedRanker
@@ -25,6 +26,23 @@ from base import Config, logger
 conf = Config()
 
 
+def ensure_model_downloaded(repo_id, local_path):
+    required_files = [
+        os.path.join(local_path, 'config.json'),
+    ]
+    weight_files = [
+        os.path.join(local_path, 'model.safetensors'),
+        os.path.join(local_path, 'pytorch_model.bin'),
+    ]
+    if all(os.path.isfile(path) for path in required_files) and any(os.path.isfile(path) for path in weight_files):
+        return
+
+    logger.info(f"本地模型不存在或不完整，开始下载: {repo_id} -> {local_path}")
+    os.makedirs(local_path, exist_ok=True)
+    snapshot_download(repo_id=repo_id, local_dir=local_path)
+    logger.info(f"模型下载完成: {local_path}")
+
+
 class VectorStore:
     def __init__(
         self,
@@ -42,9 +60,11 @@ class VectorStore:
         self.logger.info(f"使用设备: {self.device}")
 
         reranker_path = os.path.join(rag_qa_path, 'models', 'bge-reranker-large')
+        ensure_model_downloaded('BAAI/bge-reranker-large', reranker_path)
         self.reranker = CrossEncoder(reranker_path, device=self.device)
 
         m3_path = os.path.join(rag_qa_path, 'models', 'bge-m3')
+        ensure_model_downloaded('BAAI/bge-m3', m3_path)
         self.embedding_function = BGEM3EmbeddingFunction(
             model_name_or_path=m3_path,
             use_fp16=(self.device == 'cuda'),

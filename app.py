@@ -122,7 +122,7 @@ class RoleUpdateRequest(BaseModel):
     system_prompt: Optional[str] = None
 
 
-DEFAULT_SERVICE_PORT = int(os.getenv("QA_SERVICE_PORT", os.getenv("PORT", "8002")))
+DEFAULT_SERVICE_PORT = int(os.getenv("QA_SERVICE_PORT", os.getenv("PORT", "8000")))
 DEFAULT_EMOTION = {
     "type": "neutral",
     "confidence": 1.0,
@@ -2004,4 +2004,4 @@ if __name__ == "__main__":
     import uvicorn
 
     logger.info("开始启动 Uvicorn 服务...")
-    uvicorn.run(app, host="0.0.0.0", port=DEFAULT_SERVICE_PORT, reload=False)
+    uvicorn.run(app, host="localhost", port=DEFAULT_SERVICE_PORT, reload=False)

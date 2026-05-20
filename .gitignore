@@ -31,7 +31,7 @@ tmp/
 
 # Uploads / large files
 uploads/
-models/
+rag_qa/models/
 checkpoints/
 
 # OS files
